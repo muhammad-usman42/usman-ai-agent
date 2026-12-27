@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<title>Usman AI Agent</title>
+
+<style>
+body{
+font-family:Arial;
+background:#0f172a;
+margin:0;
+display:flex;
+justify-content:center
+}
+
+.box{
+width:100%;
+max-width:600px;
+height:100vh;
+background:white;
+display:flex;
+flex-direction:column
+}
+
+h2{
+background:#2563eb;
+color:white;
+margin:0;
+padding:16px;
+text-align:center
+}
+
+#chat{
+flex:1;
+overflow-y:auto;
+padding:16px
+}
+
+.msg{
+padding:10px 14px;
+border-radius:14px;
+margin:8px 0;
+max-width:80%;
+line-height:1.5
+}
+
+.me{
+background:#22c55e;
+color:white;
+margin-left:auto
+}
+
+.agent{
+background:#e5e7eb
+}
+
+.row{
+display:flex;
+padding:12px;
+gap:8px;
+border-top:1px solid #ddd
+}
+
+input{
+flex:1;
+padding:12px;
+border:1px solid #ccc;
+border-radius:10px;
+font-size:16px
+}
+
+button{
+background:#22c55e;
+color:white;
+border:0;
+padding:0 20px;
+border-radius:10px;
+font-size:16px;
+cursor:pointer
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Usman AI Agent</h2>
+
+<div id="chat"></div>
+
+<div class="row">
+
+<input id="input" placeholder="Yahan likhain..." onkeydown="if(event.key==='Enter')send()">
+
+<button onclick="send()">Bhejo</button>
+
+<button onclick="clearChat()">Saaf karo</button>
+<button onclick="restoreChat()">wapis lao</button>
+
+</div>
+</div>
+
+
+<script>
+function send(){
+var i=document.getElementById('input');
+var c=document.getElementById('chat');
+var t=i.value;
+if(!t) return;
+c.innerHTML+='<div class="msg me">'+t+'</div>';
+i.value='';
+fetch('http://127.0.0.1:8000/chat',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({message:t})
+})
+.then(r=>r.json())
+.then(d=>{
+c.innerHTML+='<div class="msg agent">'+d.reply+'</div>';
+})
+.catch(e=>{
+c.innerHTML+='<div class="msg agent">Backend band hai</div>';
+});
+}
+
+fetch('http://127.0.0.1:8000/history').then(r => r.json()).then(h => {
+var c = document.getElementById('chat');
+h.forEach(m => {
+c.innerHTML += '<div class="msg ' + (m.role == 'user' ? 'me' : 'agent') + '">' + m.content + '</div>';
+});
+});
+
+
+function clearChat(){
+fetch('http://127.0.0.1:8000/clear', {method: 'POST'}).then(() => {
+document.getElementById('chat').innerHTML = '';
+});
+}
+
+
+function restoreChat(){
+fetch('http://127.0.0.1:8000/restore', {method: 'POST'}).then(() => {
+location.reload();
+});
+}
+
+
+
+</script>
+
+
+</body>
+</html>
