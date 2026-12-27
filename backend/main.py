@@ -35,7 +35,7 @@ class ChatRequest(BaseModel):
 def home():
     return {"status": "Agent chal raha hai"}
 
-history = json.load(open("memory.json")) if os.path.exists("memory.json") else []
+history = json.load(open("/tmp/memory.json")) if __import__("os").path.exists("/tmp/memory.json") else []
 
 # ---------- Tools ----------
 
@@ -167,7 +167,7 @@ def chat(req: ChatRequest):
 
     reply = response.choices[0].message.content
     history.append({"role": "assistant", "content": reply})
-    json.dump(history, open("memory.json", "w"))
+    json.dump(history, open("/tmp/memory.json", "w"))
     return {"reply": reply}
 
 @app.get("/history")
@@ -180,7 +180,7 @@ def clear_history():
     if history:
         json.dump(history, open("backup.json", "w"))
     history = []
-    json.dump(history, open("memory.json", "w"))
+    json.dump(history, open("/tmp/memory.json", "w"))
     return {"ok": True}
 
 @app.post("/restore")
@@ -190,7 +190,7 @@ def restore_history():
         history = json.load(open("backup.json"))
     except:
         return {"ok": False}
-    json.dump(history, open("memory.json", "w"))
+    json.dump(history, open("/tmp/memory.json", "w"))
     return {"ok": True}
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=8000)
