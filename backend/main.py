@@ -1,3 +1,4 @@
+
 import uvicorn
 import json
 import os
@@ -13,11 +14,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
 from groq import Groq
+import psycopg2
+import psycopg2.extras
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 MODEL = "openai/gpt-oss-120b"
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 app = FastAPI()
 app.add_middleware(
@@ -35,7 +39,40 @@ class ChatRequest(BaseModel):
 def home():
     return {"status": "Agent chal raha hai"}
 
-history = json.load(open("memory.json")) if os.path.exists("memory.json") else []
+# ---------- Database ----------
+
+def get_conn():
+    return psycopg2.connect(DATABASE_URL)
+
+def init_db():
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""CREATE TABLE IF NOT EXISTS messages (
+                id SERIAL PRIMARY KEY,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT NOW())""")
+            cur.execute("""CREATE TABLE IF NOT EXISTS notes (
+                id SERIAL PRIMARY KEY,
+                text TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT NOW())""")
+            cur.execute("""CREATE TABLE IF NOT EXISTS backup (
+                id INT PRIMARY KEY,
+                data JSONB NOT NULL)""")
+
+init_db()
+
+def load_history():
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT role, content FROM messages ORDER BY id")
+            return [{"role": r, "content": c} for r, c in cur.fetchall()]
+
+def add_message(role, content):
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO messages (role, content) VALUES (%s, %s)",
+                        (role, content))
 
 # ---------- Tools ----------
 
@@ -58,14 +95,19 @@ def calculator(expression):
     return str(ev(ast.parse(expression, mode="eval").body))
 
 def save_note(text):
-    with open("notes.txt", "a", encoding="utf-8") as f:
-        f.write(f"[{get_time()}] {text}\n")
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("INSERT INTO notes (text) VALUES (%s)", (text,))
     return "Note save ho gaya"
 
 def read_notes():
-    if not os.path.exists("notes.txt"):
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT text, created_at FROM notes ORDER BY id")
+            rows = cur.fetchall()
+    if not rows:
         return "Abhi koi note nahi hai"
-    return open("notes.txt", encoding="utf-8").read()
+    return "\n".join(f"[{t}] {text}" for text, t in rows)
 
 def list_files():
     return ", ".join(os.listdir("."))
@@ -144,7 +186,9 @@ tools = [
 
 @app.post("/chat")
 def chat(req: ChatRequest):
+    history = load_history()
     history.append({"role": "user", "content": req.message})
+    add_message("user", req.message)
     messages = [{"role": "system", "content":
                  "Tum Usman ke AI agent ho. User jis zuban mein baat kare usi mein jawab do. "
                  "Jab kaam ke liye tool chahiye ho to tool istemal karo, andaza mat lagao."}] + history
@@ -166,32 +210,40 @@ def chat(req: ChatRequest):
                              "content": str(result)})
 
     reply = response.choices[0].message.content
-    history.append({"role": "assistant", "content": reply})
-    json.dump(history, open("memory.json", "w"))
+    add_message("assistant", reply)
     return {"reply": reply}
 
 @app.get("/history")
 def get_history():
-    return history
+    return load_history()
 
 @app.post("/clear")
 def clear_history():
-    global history
-    if history:
-        json.dump(history, open("backup.json", "w"))
-    history = []
-    json.dump(history, open("memory.json", "w"))
+    history = load_history()
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            if history:
+                cur.execute("""INSERT INTO backup (id, data) VALUES (1, %s)
+                    ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data""",
+                    (json.dumps(history),))
+            cur.execute("DELETE FROM messages")
     return {"ok": True}
 
 @app.post("/restore")
 def restore_history():
-    global history
-    try:
-        history = json.load(open("backup.json"))
-    except:
-        return {"ok": False}
-    json.dump(history, open("memory.json", "w"))
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT data FROM backup WHERE id = 1")
+            row = cur.fetchone()
+            if not row:
+                return {"ok": False}
+            history = row[0]
+            cur.execute("DELETE FROM messages")
+            for m in history:
+                cur.execute("INSERT INTO messages (role, content) VALUES (%s, %s)",
+                            (m["role"], m["content"]))
     return {"ok": True}
+
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=8000)
 

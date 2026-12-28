@@ -112,7 +112,7 @@ var t=i.value;
 if(!t) return;
 c.innerHTML+='<div class="msg me">'+t+'</div>';
 i.value='';
-fetch('http://127.0.0.1:8000/chat',{
+fetch('https://usman-ai-agent.vercel.app/chat',{
 method:'POST',
 headers:{'Content-Type':'application/json'},
 body:JSON.stringify({message:t})
@@ -126,7 +126,7 @@ c.innerHTML+='<div class="msg agent">Backend band hai</div>';
 });
 }
 
-fetch('http://127.0.0.1:8000/history').then(r => r.json()).then(h => {
+fetch('https://usman-ai-agent.vercel.app/history').then(r => r.json()).then(h => {
 var c = document.getElementById('chat');
 h.forEach(m => {
 c.innerHTML += '<div class="msg ' + (m.role == 'user' ? 'me' : 'agent') + '">' + m.content + '</div>';
@@ -135,14 +135,14 @@ c.innerHTML += '<div class="msg ' + (m.role == 'user' ? 'me' : 'agent') + '">' +
 
 
 function clearChat(){
-fetch('http://127.0.0.1:8000/clear', {method: 'POST'}).then(() => {
+fetch('https://usman-ai-agent.vercel.app/clear', {method: 'POST'}).then(() => {
 document.getElementById('chat').innerHTML = '';
 });
 }
 
 
 function restoreChat(){
-fetch('http://127.0.0.1:8000/restore', {method: 'POST'}).then(() => {
+fetch('https://usman-ai-agent.vercel.app/restore', {method: 'POST'}).then(() => {
 location.reload();
 });
 }
