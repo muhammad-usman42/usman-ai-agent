@@ -39,6 +39,55 @@ class ChatRequest(BaseModel):
 def home():
     return {"status": "Agent chal raha hai"}
 
+# ---------- Property List ----------
+# Ye abhi namoonay ki properties hain. Apni aayen to yahan badal dena.
+
+PROPERTIES = [
+    {
+        "number": 1,
+        "type": "Apartment",
+        "location": "Bahria Town Lahore, Sector C, Nishtar Block",
+        "size": "950 square feet, teesri manzil",
+        "rooms": "2 bed, 2 bath, TV lounge, kitchen, balcony",
+        "condition": "Saaf suthra, lift mojood, gaari ki parking",
+        "nearby": "Park, masjid aur market paidal ke faaslay par",
+        "price": "85 lakh, thori bohat gunjaish hai",
+        "papers": "Bahria ki file, transfer tayyar",
+    },
+    {
+        "number": 2,
+        "type": "Ghar",
+        "location": "Bahria Town Lahore, Sector B, Shaheen Block",
+        "size": "5 marla, double storey",
+        "rooms": "3 bed, 3 bath, drawing room, TV lounge, 2 kitchen",
+        "condition": "Naya bana hua, tile marble, lakri ka kaam mukammal",
+        "nearby": "School aur commercial market 5 minute",
+        "price": "1 crore 85 lakh",
+        "papers": "Registry tayyar, qabza fori",
+    },
+    {
+        "number": 3,
+        "type": "Ghar",
+        "location": "Bahria Town Lahore, Sector A, Umar Block",
+        "size": "10 marla, double storey",
+        "rooms": "5 bed, 5 bath, drawing aur dining alag, servant quarter",
+        "condition": "Luxury finishing, central AC ki wiring",
+        "nearby": "Grand Jamia Masjid aur Bahria International Hospital",
+        "price": "3 crore 40 lakh",
+        "papers": "Registry tayyar",
+    },
+]
+
+def property_list_text():
+    lines = []
+    for p in PROPERTIES:
+        lines.append(
+            f"Property {p['number']}: {p['type']}, {p['location']}, {p['size']}, "
+            f"{p['rooms']}, halat: {p['condition']}, qareeb: {p['nearby']}, "
+            f"qeemat: {p['price']}, kaghazat: {p['papers']}"
+        )
+    return "\n".join(lines)
+
 # ---------- Database ----------
 
 def get_conn():
@@ -189,9 +238,19 @@ def chat(req: ChatRequest):
     history = load_history()
     history.append({"role": "user", "content": req.message})
     add_message("user", req.message)
-    messages = [{"role": "system", "content":
-                 "Tum Usman ke AI agent ho. User jis zuban mein baat kare usi mein jawab do. "
-                 "Jab kaam ke liye tool chahiye ho to tool istemal karo, andaza mat lagao."}] + history
+    system_prompt = (
+        "Tum Usman ke AI agent ho. User jis zuban mein baat kare usi mein jawab do. "
+        "Jab kaam ke liye tool chahiye ho to tool istemal karo, andaza mat lagao.\n\n"
+        "Tum Usman ke property agent bhi ho. Neeche woh properties hain jo abhi "
+        "bikne ke liye mojood hain:\n"
+        + property_list_text() +
+        "\n\nProperty ke baray mein sirf isi list se jawab do. Apni taraf se koi "
+        "property, qeemat ya tafseel mat banao. Agar gahak ki zaroorat se koi "
+        "property na milay to saaf keh do ke abhi is tarah ki property nahi hai, "
+        "aur us ka naam aur number maang lo taake baad mein bata sako. "
+        "Gahak budget bataye to us ke andar wali property pehle dikhao."
+    )
+    messages = [{"role": "system", "content": system_prompt}] + history
 
     for _ in range(5):
         response = client.chat.completions.create(
@@ -246,7 +305,6 @@ def restore_history():
 
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=8000)
-
 
 
 
