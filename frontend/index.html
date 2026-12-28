@@ -204,11 +204,7 @@ addMsg('Backend band hai','agent');
 });
 }
 
-fetch('https://usman-ai-agent.vercel.app/history').then(r => r.json()).then(h => {
-h.forEach(m => {
-addMsg(m.content, m.role == 'user' ? 'me' : 'agent');
-});
-});
+addMsg('Assalam o Alaikum! Main Usman ka AI agent hoon.\n\nMain aap ko Bahria Town Lahore ki properties dikha sakta hoon, aap ke budget ke hisaab se.\n\nNeeche diye gaye button dabayen ya apna sawal likhen.', 'agent');
 </script>
 
 </body>
