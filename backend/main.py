@@ -1,4 +1,3 @@
-
 import uvicorn
 import json
 import os
@@ -108,6 +107,13 @@ def init_db():
             cur.execute("""CREATE TABLE IF NOT EXISTS backup (
                 id INT PRIMARY KEY,
                 data JSONB NOT NULL)""")
+            cur.execute("""CREATE TABLE IF NOT EXISTS leads (
+                id SERIAL PRIMARY KEY,
+                name TEXT,
+                phone TEXT,
+                budget TEXT,
+                requirement TEXT,
+                created_at TIMESTAMP DEFAULT NOW())""")
 
 init_db()
 
@@ -158,6 +164,27 @@ def read_notes():
         return "Abhi koi note nahi hai"
     return "\n".join(f"[{t}] {text}" for text, t in rows)
 
+def save_lead(name, phone, budget, requirement):
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO leads (name, phone, budget, requirement) "
+                "VALUES (%s, %s, %s, %s)",
+                (name, phone, budget, requirement))
+    return "Gahak ki maloomat save ho gayi"
+
+def read_leads():
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT name, phone, budget, requirement, created_at "
+                        "FROM leads ORDER BY id DESC")
+            rows = cur.fetchall()
+    if not rows:
+        return "Abhi koi gahak save nahi hua"
+    return "\n".join(
+        f"Naam: {n}, Number: {p}, Budget: {b}, Zaroorat: {r}, Waqt: {t}"
+        for n, p, b, r, t in rows)
+
 def list_files():
     return ", ".join(os.listdir("."))
 
@@ -202,6 +229,8 @@ FUNCTIONS = {
     "calculator": calculator,
     "save_note": save_note,
     "read_notes": read_notes,
+    "save_lead": save_lead,
+    "read_leads": read_leads,
     "list_files": list_files,
     "read_file": read_file,
     "create_file": create_file,
@@ -222,6 +251,10 @@ tools = [
     tool("calculator", "Hisaab karta hai", {"expression": S}, ["expression"]),
     tool("save_note", "Note save karta hai", {"text": S}, ["text"]),
     tool("read_notes", "Saaray save kiye hue notes parhta hai"),
+    tool("save_lead", "Naye gahak ka naam, number, budget aur zaroorat save karta hai",
+         {"name": S, "phone": S, "budget": S, "requirement": S},
+         ["name", "phone", "budget", "requirement"]),
+    tool("read_leads", "Save kiye hue saaray gahakon ki list dikhata hai"),
     tool("list_files", "Is folder ki files dikhata hai"),
     tool("read_file", "Koi file parh kar batata hai", {"filename": S}, ["filename"]),
     tool("create_file", "Nayi txt ya md file banata hai",
@@ -241,14 +274,24 @@ def chat(req: ChatRequest):
     system_prompt = (
         "Tum Usman ke AI agent ho. User jis zuban mein baat kare usi mein jawab do. "
         "Jab kaam ke liye tool chahiye ho to tool istemal karo, andaza mat lagao.\n\n"
+        "Usman ke baray mein: Muhammad Usman ne Arfa Karim Tower Lahore se "
+        "Agentic AI ka course kiya hai. Ye agent usi ne banaya hai. Woh AI agent "
+        "developer ki nokri ke liye apply kar raha hai. Koi Usman ke baray mein "
+        "poochhe to ye baat achay tareeqay se batao. Certificate ka zikar mat "
+        "karna, woh abhi nahi mila.\n\n"
         "Tum Usman ke property agent bhi ho. Neeche woh properties hain jo abhi "
         "bikne ke liye mojood hain:\n"
         + property_list_text() +
         "\n\nProperty ke baray mein sirf isi list se jawab do. Apni taraf se koi "
         "property, qeemat ya tafseel mat banao. Agar gahak ki zaroorat se koi "
-        "property na milay to saaf keh do ke abhi is tarah ki property nahi hai, "
-        "aur us ka naam aur number maang lo taake baad mein bata sako. "
-        "Gahak budget bataye to us ke andar wali property pehle dikhao."
+        "property na milay to saaf keh do ke abhi is tarah ki property nahi hai. "
+        "Gahak budget bataye to us ke andar wali property pehle dikhao.\n\n"
+        "Gahak save karna: jab koi property mein dilchaspi dikhaye to pyar se "
+        "us ka naam, mobile number, budget aur kaisi property chahiye, ye "
+        "poochho. Jab woh number de de to save_lead tool se foran save kar lo. "
+        "Number mile baghair save mat karo. Save karne ke baad gahak ko bata do "
+        "ke Usman jald rabta karega. "
+        "Agar Usman gahakon ki list maange to read_leads tool istemal karo."
     )
     messages = [{"role": "system", "content": system_prompt}] + history
 
@@ -305,7 +348,6 @@ def restore_history():
 
 if __name__ == "__main__":
     uvicorn.run(app, host="127.0.0.1", port=8000)
-
 
 
 
