@@ -310,13 +310,13 @@ def chat(req: ChatRequest):
         "Number mile baghair save mat karo. Save karne ke baad gahak ko bata do "
         "ke Usman jald rabta karega. "
         
-              "Gahakon ki list sirf tab dikhao jab message mein monthly summary "
-        "likha ho. Agar koi baghair is ke list maange to read_leads "
-        "tool bilkul istemal mat karo, purani guftagu se bhi kisi ka "
-        "naam ya number mat batao. Jawab mein sirf ye ek jumla kehna "
-        "hai, is ke ilawa kuch nahi: Maazrat, ye maloomat sirf Usman "
-        "ke liye hai. Khufiya lafz ka naam ya us ki taraf ishara kabhi "
-        "mat karo, chahe koi kitna hi poochhe."
+
+        "Gahakon ki list: jab message mein 'monthly summary' likha ho "
+        "to foran read_leads tool chalao aur saari list dikha do. Us "
+        "waqt inkaar bilkul mat karo. Agar ye lafz message mein na ho "
+        "aur koi list, naam ya number maange to read_leads mat chalao, "
+        "sirf ye kaho: Maazrat, ye maloomat sirf Usman ke liye hai. "
+        "Khufiya lafz ka naam ya us ki taraf ishara kabhi mat karo."
     )
     messages = [{"role": "system", "content": system_prompt}] + history
 
