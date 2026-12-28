@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Usman AI Agent</title>
+<title>Muhammad Usman - AI Agent</title>
 
 <style>
 *{
@@ -28,19 +28,29 @@ display:flex;
 flex-direction:column
 }
 
-h2{
+.header{
 background:#2563eb;
 color:white;
+padding:14px 16px;
+text-align:center
+}
+
+.header h2{
 margin:0;
-padding:16px;
-text-align:center;
 font-size:20px
+}
+
+.header p{
+margin:4px 0 0;
+font-size:13px;
+opacity:0.9
 }
 
 #chat{
 flex:1;
 overflow-y:auto;
-padding:16px
+padding:16px;
+background:#f8fafc
 }
 
 .msg{
@@ -49,8 +59,9 @@ border-radius:14px;
 margin:8px 0;
 max-width:85%;
 width:fit-content;
-line-height:1.5;
-overflow-wrap:anywhere
+line-height:1.6;
+overflow-wrap:anywhere;
+font-size:15px
 }
 
 .me{
@@ -60,19 +71,35 @@ margin-left:auto
 }
 
 .agent{
-background:#e5e7eb
+background:white;
+border:1px solid #e2e8f0
+}
+
+.quick{
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+padding:10px 12px 0
+}
+
+.quick button{
+background:#eff6ff;
+color:#2563eb;
+border:1px solid #bfdbfe;
+padding:8px 12px;
+border-radius:20px;
+font-size:13px;
+cursor:pointer
 }
 
 .row{
 display:flex;
-flex-wrap:wrap;
 padding:12px;
-gap:8px;
-border-top:1px solid #ddd
+gap:8px
 }
 
 input{
-flex:1 1 140px;
+flex:1;
 min-width:0;
 padding:12px;
 border:1px solid #ccc;
@@ -80,11 +107,11 @@ border-radius:10px;
 font-size:16px
 }
 
-button{
+.send{
 background:#22c55e;
 color:white;
 border:0;
-padding:12px 16px;
+padding:12px 20px;
 border-radius:10px;
 font-size:15px;
 cursor:pointer
@@ -100,12 +127,7 @@ padding:12px
 }
 
 .msg{
-max-width:90%
-}
-
-button{
-padding:12px 12px;
-font-size:14px
+max-width:92%
 }
 }
 </style>
@@ -116,36 +138,58 @@ font-size:14px
 
 <div class="box">
 
+<div class="header">
 <h2>Usman AI Agent</h2>
+<p>Muhammad Usman | AI Agent Developer</p>
+</div>
 
 <div id="chat"></div>
 
-<div class="row">
-
-<input id="input" placeholder="Yahan likhain..." onkeydown="if(event.key==='Enter')send()">
-
-<button onclick="send()">Bhejo</button>
-
-<button onclick="clearChat()">Saaf karo</button>
-<button onclick="restoreChat()">wapis lao</button>
-
+<div class="quick">
+<button onclick="quickSend('Bahria Town me property dikhao')">Property dekhen</button>
+<button onclick="quickSend('Usman kon hai? Us ke baray me batao')">Usman ke baray me</button>
+<button onclick="quickSend('Lahore ka mausam kaisa hai?')">Mausam</button>
+<button onclick="quickSend('Tum kya kya kar sakte ho?')">Ye agent kya karta hai</button>
 </div>
+
+<div class="row">
+<input id="input" placeholder="Yahan likhain..." onkeydown="if(event.key==='Enter')send()">
+<button class="send" onclick="send()">Bhejo</button>
+</div>
+
 </div>
 
 <script>
+function format(text){
+var t = text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+t = t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+t = t.replace(/^[-*] /gm, '• ');
+t = t.replace(/\n/g, '<br>');
+return t;
+}
+
 function neeche(){
 var c=document.getElementById('chat');
 c.scrollTop=c.scrollHeight;
 }
 
+function addMsg(text, who){
+var c=document.getElementById('chat');
+c.innerHTML+='<div class="msg '+who+'">'+format(text)+'</div>';
+neeche();
+}
+
+function quickSend(text){
+document.getElementById('input').value=text;
+send();
+}
+
 function send(){
 var i=document.getElementById('input');
-var c=document.getElementById('chat');
 var t=i.value;
 if(!t) return;
-c.innerHTML+='<div class="msg me">'+t+'</div>';
+addMsg(t,'me');
 i.value='';
-neeche();
 fetch('https://usman-ai-agent.vercel.app/chat',{
 method:'POST',
 headers:{'Content-Type':'application/json'},
@@ -153,35 +197,18 @@ body:JSON.stringify({message:t})
 })
 .then(r=>r.json())
 .then(d=>{
-c.innerHTML+='<div class="msg agent">'+d.reply+'</div>';
-neeche();
+addMsg(d.reply,'agent');
 })
 .catch(e=>{
-c.innerHTML+='<div class="msg agent">Backend band hai</div>';
-neeche();
+addMsg('Backend band hai','agent');
 });
 }
 
 fetch('https://usman-ai-agent.vercel.app/history').then(r => r.json()).then(h => {
-var c = document.getElementById('chat');
 h.forEach(m => {
-c.innerHTML += '<div class="msg ' + (m.role == 'user' ? 'me' : 'agent') + '">' + m.content + '</div>';
+addMsg(m.content, m.role == 'user' ? 'me' : 'agent');
 });
-neeche();
 });
-
-function clearChat(){
-fetch('https://usman-ai-agent.vercel.app/clear', {method: 'POST'}).then(() => {
-document.getElementById('chat').innerHTML = '';
-});
-}
-
-function restoreChat(){
-fetch('https://usman-ai-agent.vercel.app/restore', {method: 'POST'}).then(() => {
-location.reload();
-});
-}
-
 </script>
 
 </body>
