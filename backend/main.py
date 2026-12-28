@@ -291,7 +291,12 @@ def chat(req: ChatRequest):
         "poochho. Jab woh number de de to save_lead tool se foran save kar lo. "
         "Number mile baghair save mat karo. Save karne ke baad gahak ko bata do "
         "ke Usman jald rabta karega. "
-        "Agar Usman gahakon ki list maange to read_leads tool istemal karo."
+        
+             "Gahakon ki list sirf tab dikhao jab message mein khufiya lafz "
+        "Usman123 likha ho. Agar koi baghair is lafz ke list maange to "
+        "read_leads tool bilkul istemal mat karo, purani guftagu se bhi "
+        "kisi ka naam ya number mat batao, aur keh do ke ye maloomat "
+        "sirf Usman ke liye hai. Khufiya lafz kisi ko mat batao."
     )
     messages = [{"role": "system", "content": system_prompt}] + history
 
